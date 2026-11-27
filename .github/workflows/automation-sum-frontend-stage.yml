@@ -21,7 +21,7 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, build]
     environment: staging
     permissions:
       contents: read
@@ -39,7 +39,7 @@ jobs:
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ secrets.FDX_CICD_PUSH_USR }}
-          password: ${{ secrets.FDX_CICD_PUSH_USR }}
+          password: ${{ secrets.FDX_CICD_PUSH_PWD }}
 
       - uses: docker/build-push-action@v6
         with:
@@ -51,8 +51,15 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:${{ steps.vars.outputs.tag }}
             ${{ env.IMAGE }}:canary
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=local,src=/tmp/buildx-cache
+          cache-to: type=local,dest=/tmp/buildx-cache-new,mode=max
+
+      # Putar cache supaya tidak membengkak
+      - name: Rotate cache
+        if: always()
+        run: |
+          rm -rf /tmp/buildx-cache
+          mv /tmp/buildx-cache-new /tmp/buildx-cache || true
 
   deploy:
     needs: build
