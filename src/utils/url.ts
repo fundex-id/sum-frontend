@@ -1,6 +1,7 @@
 // src/utils/url.ts
+import { CONFIG } from '../config/config';
 
-const S3_STORAGE_BASE_URL = (import.meta.env.VITE_S3_STORAGE_BASE_URL ?? '').replace(/\/+$/, '');
+const S3_STORAGE_BASE_URL = CONFIG.s3BaseUrl.replace(/\/+$/, '');
 
 /**
  * Membentuk full URL file S3 dari nilai yang tersimpan di DB.
