@@ -12,13 +12,9 @@ RUN npm ci
 
 COPY . .
 
-# Env Vite ditanam saat build (bukan saat runtime)
-ARG VITE_API_BASE_URL
-ARG VITE_S3_STORAGE_BASE_URL
-ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
-ENV VITE_S3_STORAGE_BASE_URL=${VITE_S3_STORAGE_BASE_URL}
-
-
+# Tidak ada ARG/ENV VITE_* di sini: konfigurasi disuntik saat runtime
+# lewat /env-config.js (lihat runtime-config.sh), jadi image ini
+# bisa dipakai untuk stage maupun prod.
 # RUN npm run build
 RUN npx vite build
 
@@ -29,5 +25,8 @@ FROM nginxinc/nginx-unprivileged:1.27-alpine AS production
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
+
+# Dijalankan otomatis oleh entrypoint nginx sebelum nginx start
+COPY --chmod=0755 runtime-config.sh /docker-entrypoint.d/40-env-config.sh
 
 EXPOSE 8080
