@@ -23,10 +23,10 @@ RUN npx vite build
 # ============================
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS production
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 
 # Dijalankan otomatis oleh entrypoint nginx sebelum nginx start
-COPY --chmod=0755 runtime-config.sh /docker-entrypoint.d/40-env-config.sh
+COPY --chmod=0755 docker/runtime-config.sh /docker-entrypoint.d/40-env-config.sh
 
 EXPOSE 8080
