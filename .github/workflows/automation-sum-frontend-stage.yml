@@ -15,7 +15,7 @@ env:
   IMAGE: registry.fundex.id/image/sum-frontend
   PULL_IMAGE: registry-lan.fundex.id/image/sum-frontend
   RELEASE_NAME: sum-frontend-stage
-  NAMESPACE: sum-stage
+  NAMESPACE: apps-stage
   CHART_DIR: /opt/fundex/cluster/sum-frontend
   VALUES_FILE: sum-frontend-stage-values.yaml
 
