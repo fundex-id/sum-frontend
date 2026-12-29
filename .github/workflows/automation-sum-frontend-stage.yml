@@ -5,6 +5,9 @@ on:
     branches: [release]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 # Satu deploy pada satu waktu, yang berikutnya antre
 concurrency:
   group: deploy-stage-sum-frontend
@@ -16,6 +19,7 @@ env:
   PULL_IMAGE: registry-lan.fundex.id/image/sum-frontend
   RELEASE_NAME: sum-frontend-stage
   NAMESPACE: apps-stage
+  # Chart di-pull manual di server deploy (repo fundex-cluster)
   CHART_DIR: /opt/fundex/cluster/sum-frontend
   VALUES_FILE: sum-frontend-stage-values.yaml
 
@@ -23,8 +27,7 @@ jobs:
   build:
     runs-on: [self-hosted, build]
     environment: staging
-    permissions:
-      contents: read
+    timeout-minutes: 30
     outputs:
       tag: ${{ steps.vars.outputs.tag }}
     steps:
@@ -41,53 +44,51 @@ jobs:
           username: ${{ secrets.FDX_CICD_PUSH_USR }}
           password: ${{ secrets.FDX_CICD_PUSH_PWD }}
 
-      # Tanpa build-args: env aplikasi disuntik saat runtime dari Secret k3s
       - uses: docker/build-push-action@v6
         with:
           context: .
           push: true
-          tags: |
-            ${{ env.IMAGE }}:${{ steps.vars.outputs.tag }}
-            ${{ env.IMAGE }}:canary
-          cache-from: type=local,src=/tmp/buildx-cache
-          cache-to: type=local,dest=/tmp/buildx-cache-new,mode=max
+          tags: ${{ env.IMAGE }}:${{ steps.vars.outputs.tag }}
+          cache-from: type=local,src=/tmp/buildx-cache-sum-frontend
+          cache-to: type=local,dest=/tmp/buildx-cache-sum-frontend-new,mode=max
 
-      # Putar cache supaya tidak membengkak
+      # Putar cache supaya tidak membengkak. Hanya jalan kalau build sukses.
       - name: Rotate cache
-        if: always()
         run: |
-          rm -rf /tmp/buildx-cache
-          mv /tmp/buildx-cache-new /tmp/buildx-cache || true
+          if [ -d /tmp/buildx-cache-sum-frontend-new ]; then
+            rm -rf /tmp/buildx-cache-sum-frontend
+            mv /tmp/buildx-cache-sum-frontend-new /tmp/buildx-cache-sum-frontend
+          fi
 
   deploy:
     needs: build
     runs-on: [self-hosted, deploy]
+    environment: staging
+    timeout-minutes: 15
     env:
       TAG: ${{ needs.build.outputs.tag }}
     defaults:
       run:
         shell: bash
+        working-directory: ${{ env.CHART_DIR }}
     steps:
       - name: Helm lint
-        working-directory: ${{ env.CHART_DIR }}
         run: helm lint . -f "$VALUES_FILE"
 
       - name: Helm dry-run
-        working-directory: ${{ env.CHART_DIR }}
         run: |
           set -euo pipefail
           helm upgrade --install "$RELEASE_NAME" . \
             -n "$NAMESPACE" -f "$VALUES_FILE" \
-            --set frontend.image="$PULL_IMAGE:$TAG" \
+            --set app.image="$PULL_IMAGE:$TAG" \
             --dry-run
 
       - name: Helm upgrade
-        working-directory: ${{ env.CHART_DIR }}
         run: |
           set -euo pipefail
           helm upgrade --install "$RELEASE_NAME" . \
             -n "$NAMESPACE" -f "$VALUES_FILE" \
-            --set frontend.image="$PULL_IMAGE:$TAG" \
+            --set app.image="$PULL_IMAGE:$TAG" \
             --atomic --timeout 5m
 
       - name: Status
