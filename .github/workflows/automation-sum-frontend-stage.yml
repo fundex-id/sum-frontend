@@ -1,4 +1,4 @@
-name: autodeploy-sum-backend-stage
+name: autodeploy-sum-frontend-stage
 
 on:
   push:
@@ -10,18 +10,18 @@ permissions:
 
 # Satu deploy pada satu waktu, yang berikutnya antre
 concurrency:
-  group: deploy-stage-sum-backend
+  group: deploy-stage-sum-frontend
   cancel-in-progress: false
 
 env:
   REGISTRY: registry.fundex.id
-  IMAGE: registry.fundex.id/image/sum-backend
-  PULL_IMAGE: registry-lan.fundex.id/image/sum-backend
-  RELEASE_NAME: sum-backend-stage
+  IMAGE: registry.fundex.id/image/sum-frontend
+  PULL_IMAGE: registry-lan.fundex.id/image/sum-frontend
+  RELEASE_NAME: sum-frontend-stage
   NAMESPACE: apps-stage
   # Chart di-pull manual di server deploy (repo fundex-cluster)
-  CHART_DIR: /opt/fundex/cluster/sum-backend
-  VALUES_FILE: sum-backend-stage-values.yaml
+  CHART_DIR: /opt/fundex/cluster/sum-frontend
+  VALUES_FILE: sum-frontend-stage-values.yaml
 
 jobs:
   build:
@@ -49,15 +49,15 @@ jobs:
           context: .
           push: true
           tags: ${{ env.IMAGE }}:${{ steps.vars.outputs.tag }}
-          cache-from: type=local,src=/tmp/buildx-cache-sum-backend
-          cache-to: type=local,dest=/tmp/buildx-cache-sum-backend-new,mode=max
+          cache-from: type=local,src=/tmp/buildx-cache-sum-frontend
+          cache-to: type=local,dest=/tmp/buildx-cache-sum-frontend-new,mode=max
 
       # Putar cache supaya tidak membengkak. Hanya jalan kalau build sukses.
       - name: Rotate cache
         run: |
-          if [ -d /tmp/buildx-cache-sum-backend-new ]; then
-            rm -rf /tmp/buildx-cache-sum-backend
-            mv /tmp/buildx-cache-sum-backend-new /tmp/buildx-cache-sum-backend
+          if [ -d /tmp/buildx-cache-sum-frontend-new ]; then
+            rm -rf /tmp/buildx-cache-sum-frontend
+            mv /tmp/buildx-cache-sum-frontend-new /tmp/buildx-cache-sum-frontend
           fi
 
   deploy:
